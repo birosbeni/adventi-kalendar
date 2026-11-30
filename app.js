@@ -9,6 +9,7 @@
   const LOVE = CFG.THEME === "love";
   const EXTRAS = !!CFG.EXTRAS; // válasz, zene, emlékkönyv (csak a kétszemélyes oldalon)
   const REACTIONS = ["❤️", "😍", "🥹", "😂", "😘"];
+  const FAM = CFG.FAMILY || null; // egyirányú családi naptár: 1 = aki tölti, 2 = akik nézik
   if (CFG.SUBTITLE) document.getElementById("subtitle").textContent = CFG.SUBTITLE;
   if (LOVE) document.body.classList.add("love");
 
@@ -17,7 +18,7 @@
   const DECO = LOVE ? ["❤️", "🎄", "💌", "⭐", "🧸", "💕", "🍪", "☃️", "🌹", "🕯️", "🎁", "💋",
                        "🧦", "💝", "🎄", "🥂", "🔔", "💞", "🍫", "⛄", "🫶", "🕯️", "🎁", "💖"] : ["❄️", "🎄", "⭐", "🔔", "🧦", "🎅", "🍪", "☃️", "🦌", "🕯️", "🎁", "🍭",
                 "🧤", "❄️", "🎄", "⭐", "🔔", "🧦", "🍪", "☃️", "🦌", "🕯️", "🎁", "🌟"];
-  const AVATARS = LOVE ? ["🧸", "🐰"] : ["🦌", "⛄", "🧸", "🐧", "🦊", "🐻‍❄️"];
+  const AVATARS = FAM ? FAM.avatars || ["✍️", "🎄"] : LOVE ? ["🧸", "🐰"] : ["🦌", "⛄", "🧸", "🐧", "🦊", "🐻‍❄️"];
 
   const ERRORS = {
     BAD_PIN: "Hibás PIN kód 🙈",
@@ -27,7 +28,8 @@
     NEED_2_NAMES: "Legalább két név kell.",
     DUPLICATE_NAME: "Két egyforma név van megadva.",
     LOCKED: "Ez az ajtó még zárva van 🤫",
-    ALREADY_OPEN: "Ezt a napot már kinyitotta, nem módosítható.",
+    ALREADY_OPEN: FAM ? "Ezt a napot már kinyitották, nem módosítható." : "Ezt a napot már kinyitotta, nem módosítható.",
+    FORBIDDEN: "Ehhez nincs jogod – lépj be a másik névvel.",
     EMPTY: "Ez az ajtó még üres – várj, amíg megtöltik! 🤫",
     BAD_IMAGE: "Ezt a képet nem sikerült feltölteni (túl nagy?).",
     TEXT_TOO_LONG: "Túl hosszú a szöveg.",
@@ -280,6 +282,7 @@
   }
 
   async function renderMain(tab) {
+    if (FAM) return renderFamily();
     tab = tab || sessionStorage.getItem(TAB_KEY) || "mine";
     sessionStorage.setItem(TAB_KEY, tab);
     const tabs = h("div", { class: "tabs", role: "tablist" },
@@ -297,6 +300,20 @@
       if (/BAD_PIN|NO_PERSON/.test(e.message)) { setSession(null); return renderLogin(); }
       body.replaceChildren(h("div", { class: "card" }, h("h2", {}, "Hoppá"), h("p", {}, errText(e)),
         h("button", { class: "btn", onclick: () => renderMain(tab) }, "Újra")));
+    }
+  }
+
+  // Családi naptár: nincs fül – aki tölti, a töltő nézetet látja, akik nézik, a naptárat.
+  async function renderFamily() {
+    const body = h("div", {}, h("div", { class: "loading" }, "🎁"));
+    mount(body);
+    try {
+      if (me.role === "editor") await renderFill(body);
+      else await renderMine(body);
+    } catch (e) {
+      if (/BAD_PIN|NO_PERSON|NO_PIN/.test(e.message)) { setSession(null); return renderLogin(); }
+      body.replaceChildren(h("div", { class: "card" }, h("h2", {}, "Hoppá"), h("p", {}, errText(e)),
+        h("button", { class: "btn", onclick: renderFamily }, "Újra")));
     }
   }
 
@@ -494,7 +511,11 @@
       `${filled} / 24 nap megtöltve`,
       h("div", { class: "bar" }, h("i", { style: `width:${(filled / 24) * 100}%` }))
     );
-    const hint = h("p", { class: "hint" },
+    const hint = FAM ? h("p", { class: "hint" },
+      "Kattints egy napra, és rakj bele szöveget és/vagy képet – ", h("b", {}, me.recipient), " együtt nézik majd. ",
+      "Bármikor írhatsz bele, amíg ki nem nyitották. Egy ajtót csak akkor tudnak kinyitni, ha eljött a napja ",
+      h("b", {}, "és"), " van benne valami. 🔒"
+    ) : h("p", { class: "hint" },
       "Kattints egy napra, és rakj bele szöveget és/vagy képet ", h("b", {}, me.recipient), " számára. ",
       "Bármikor írhatsz bele, egészen addig, amíg ki nem nyitotta. Egy ajtót csak akkor tud kinyitni, ha eljött a napja ",
       h("b", {}, "és"), " van benne valami. 🔒"
@@ -527,6 +548,7 @@
     day: null,
     image: null,
   };
+  if (FAM) ed.locked.textContent = "🔒 Ezt a napot már kinyitották, nem szerkeszthető.";
   if (EXTRAS) {
     ed.music = h("input", { type: "url", maxlength: 300, placeholder: "https://open.spotify.com/track/…  vagy YouTube link" });
     ed.locked.before(h("label", { class: "field" }, h("span", {}, "Zene 🎵 (Spotify vagy YouTube link – nem kötelező)"), ed.music));

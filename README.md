@@ -38,3 +38,20 @@ A `ketten/` mappa ugyanazt a kódot használja, de saját `ketten/config.js`-sel
 így semmilyen adatuk nem közös. Link: https://birosbeni.github.io/adventi-kalendar/ketten/
 Beállítás: új Supabase projekt → SQL Editorban előbb `supabase.sql`, utána `ketten/extra.sql` → URL + publishable key a `ketten/config.js`-be.
 Extrák (csak itt, `EXTRAS: true`): válasz/reakció a kinyitott napra, zene (Spotify/YouTube) a napokhoz, „Emlékeink” emlékkönyv nyomtatással.
+
+## Családi naptárak (apa/ és anya/)
+
+Egyirányú naptárak: **Kata tölti**, a család (apa + tesó, ill. anya + tesó) **közös PIN-nel együtt nézi**.
+Mindkettő a kétszemélyes Supabase projektet használja, saját táblákkal (`fam_*`), így a többi naptárt nem érinti.
+
+1. A kétszemélyes projekt SQL Editorában futtasd le a `family.sql`-t (a `supabase.sql` után).
+2. Oldalak: `/apa/` és `/anya/`. Belépéskor két név van: **Kata** (tölti) és a család (nézi) – mindkettő az első belépéskor állít PIN-t.
+3. A háttérben animált figurák kinézete (haj, kabát, sapka, szakáll, szemüveg) az `apa/config.js` és `anya/config.js` `figures` listájában állítható.
+
+Reset (csak az egyik családi naptár, pl. `apa`):
+
+```sql
+delete from public.fam_gifts where cal = 'apa';
+delete from public.fam_opens where cal = 'apa';
+update public.fam_calendars set editor_pin_hash = null, viewer_pin_hash = null where cal = 'apa';
+```

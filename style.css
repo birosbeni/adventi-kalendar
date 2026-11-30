@@ -484,3 +484,54 @@ iframe.music.spotify.album, iframe.music.spotify.playlist, iframe.music.spotify.
   .tabs { flex-wrap: wrap; border-radius: 22px; }
   .tab { padding: 9px 11px; font-size: .84rem; }
 }
+
+/* ---------- Családi naptárak: animált háttér (family-scene.js) ---------- */
+body.family { padding-bottom: 230px; }
+.family-scene {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  width: min(560px, 96vw); z-index: 0; pointer-events: none;
+}
+.family-scene svg { display: block; width: 100%; height: auto; overflow: visible; }
+.family-scene * { transform-box: fill-box; }
+.family-scene .crowd { transform-origin: 50% 100%; animation: fam-sway 5s ease-in-out infinite; }
+.family-scene .fig { transform-origin: 50% 100%; animation: fam-hop 7s ease-in-out infinite; }
+.family-scene .head { transform-origin: 50% 100%; animation: fam-tilt 4.2s ease-in-out infinite; animation-delay: calc(var(--i) * -1.3s); }
+.family-scene .eyes { transform-origin: 50% 50%; animation: fam-blink 4.6s infinite; animation-delay: calc(var(--i) * 1.1s); }
+.family-scene .arm { transform-origin: 50% 0; }
+.family-scene .arm.wave { animation: fam-wave 6s ease-in-out infinite; }
+.family-scene .arm.wave[style*="--dir:-1"] { animation-delay: 3s; }
+.family-scene .scarf-end { transform-origin: 50% 0; animation: fam-flutter 1.6s ease-in-out infinite; }
+.family-scene .pom { transform-origin: 50% 100%; animation: fam-pom 7s ease-in-out infinite; }
+.family-scene .star { transform-origin: 50% 50%; animation: fam-twinkle 2.4s ease-in-out infinite; }
+.family-scene .float { font-size: 15px; opacity: 0; animation: fam-float 7s ease-out infinite; animation-delay: calc(var(--k) * 1.4s); }
+
+@keyframes fam-sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+@keyframes fam-hop {
+  0%, 78%, 100% { transform: translateY(0) scaleY(1); }
+  82% { transform: translateY(0) scaleY(.94); }
+  87% { transform: translateY(-14px) scaleY(1.03); }
+  92% { transform: translateY(0) scaleY(.96); }
+  95% { transform: translateY(0) scaleY(1); }
+}
+@keyframes fam-tilt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes fam-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes fam-wave {
+  0%, 45%, 100% { transform: rotate(0deg); }
+  55% { transform: rotate(calc(var(--dir) * 125deg)); }
+  62% { transform: rotate(calc(var(--dir) * 100deg)); }
+  69% { transform: rotate(calc(var(--dir) * 130deg)); }
+  76% { transform: rotate(calc(var(--dir) * 100deg)); }
+  83% { transform: rotate(calc(var(--dir) * 125deg)); }
+  92% { transform: rotate(0deg); }
+}
+@keyframes fam-flutter { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(14deg); } }
+@keyframes fam-pom { 0%, 80%, 100% { transform: translateY(0); } 88% { transform: translateY(-5px); } 94% { transform: translateY(1px); } }
+@keyframes fam-twinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .7; } }
+@keyframes fam-float {
+  0% { opacity: 0; transform: translateY(0) scale(.6); }
+  10% { opacity: 1; }
+  60% { opacity: .9; }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.1); }
+}
+@media (prefers-reduced-motion: reduce) { .family-scene * { animation: none !important; } .family-scene .float { display: none; } }
+@media print { .family-scene { display: none !important; } }

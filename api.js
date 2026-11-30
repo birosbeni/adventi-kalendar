@@ -195,7 +195,99 @@
     },
   };
 
+  // ---------- Családi (egyirányú) naptár: 1 = aki tölti, 2 = akik nézik (family.sql) ----------
+  const FAM = cfg.FAMILY || null;
+  const famDemo = {
+    list_people() {
+      const db = load();
+      db.pins = db.pins || {};
+      return [1, 2].map((id) => ({ id, has_pin: db.pins[id] != null }));
+    },
+    login({ p_id, p_pin }) {
+      const db = load();
+      db.pins = db.pins || {};
+      if (![1, 2].includes(p_id)) throw new Error("NO_PERSON");
+      if (db.pins[p_id] == null) {
+        if (!/^[0-9]{4,8}$/.test(p_pin)) throw new Error("PIN_FORMAT");
+        db.pins[p_id] = p_pin;
+        store(db);
+      } else if (db.pins[p_id] !== p_pin) throw new Error("BAD_PIN");
+      return { id: p_id, today: today(), year: YEAR };
+    },
+  };
+  function famAuth(db, id, pin, role) {
+    const pins = db.pins || {};
+    if (![1, 2].includes(id)) throw new Error("NO_PERSON");
+    if (pins[id] == null) throw new Error("NO_PIN");
+    if (pins[id] !== pin) throw new Error("BAD_PIN");
+    if (id !== role) throw new Error("FORBIDDEN");
+  }
+  Object.assign(famDemo, {
+    my_calendar({ p_id, p_pin }) {
+      const db = load();
+      famAuth(db, p_id, p_pin, 2);
+      return {
+        today: today(),
+        days: Array.from({ length: 24 }, (_, i) => {
+          const d = i + 1, has = !!db.gifts[d], opened = !!db.opens[d];
+          return { day: d, date_reached: unlocked(d), has_gift: has, unlocked: unlocked(d) && (has || opened), opened };
+        }),
+      };
+    },
+    open_day({ p_id, p_pin, p_day }) {
+      const db = load();
+      famAuth(db, p_id, p_pin, 2);
+      if (!unlocked(p_day)) throw new Error("LOCKED");
+      const x = db.gifts[p_day] || {};
+      if (!db.opens[p_day] && !x.body && !x.image) throw new Error("EMPTY");
+      db.opens[p_day] = true;
+      store(db);
+      return { day: p_day, body: x.body || null, image: x.image || null };
+    },
+    given_list({ p_id, p_pin }) {
+      const db = load();
+      famAuth(db, p_id, p_pin, 1);
+      return Array.from({ length: 24 }, (_, i) => {
+        const x = db.gifts[i + 1] || {};
+        return { day: i + 1, locked: !!db.opens[i + 1], has_text: !!x.body, has_image: !!x.image };
+      });
+    },
+    given_day({ p_id, p_pin, p_day }) {
+      const db = load();
+      famAuth(db, p_id, p_pin, 1);
+      const x = db.gifts[p_day] || {};
+      return { day: p_day, body: x.body || null, image: x.image || null, locked: !!db.opens[p_day] };
+    },
+    save_gift({ p_id, p_pin, p_day, p_body, p_image }) {
+      const db = load();
+      famAuth(db, p_id, p_pin, 1);
+      if (db.opens[p_day]) throw new Error("ALREADY_OPEN");
+      if (!(p_body || "").trim() && !p_image) delete db.gifts[p_day];
+      else db.gifts[p_day] = { body: p_body, image: p_image };
+      try {
+        store(db);
+      } catch (e) {
+        throw new Error("Demó módban betelt a böngésző tárhelye – próbálj kisebb képet.");
+      }
+    },
+  });
+
+  async function famCall(fn, args) {
+    const names = { 1: FAM.editor, 2: FAM.viewer };
+    let res;
+    if (DEMO) {
+      await new Promise((r) => setTimeout(r, 120));
+      res = famDemo[fn](args || {});
+    } else {
+      res = await rpc("fam_" + fn, { p_cal: FAM.cal, ...(args || {}) });
+    }
+    if (fn === "list_people") return res.map((p) => ({ ...p, name: names[p.id] }));
+    if (fn === "login") return { ...res, name: names[res.id], drawn: true, recipient: res.id === 1 ? FAM.viewer : null, role: res.id === 1 ? "editor" : "viewer" };
+    return res;
+  }
+
   async function call(fn, args) {
+    if (FAM) return famCall(fn, args);
     if (DEMO) {
       await new Promise((r) => setTimeout(r, 120));
       return demo[fn](args || {});
