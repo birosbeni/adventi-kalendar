@@ -2,7 +2,7 @@
 --  Családi naptárak (apa/ és anya/ oldal) – egyirányú naptár:
 --  Kata (1-es) tölti, a család (2-es) nyitja – mindketten a saját titkos linkjükkel lépnek be.
 --  Abban a Supabase projektben futtasd, ahol a supabase.sql már lefutott
---  (a _today / _unlocked / _advent_year segédfüggvényeit használja).
+--  (az _advent_year és a settings tábla miatt). A dátum itt mindig budapesti idő szerinti.
 --  Többször is lefuttatható, nem töröl adatot. A többi naptárt nem érinti.
 -- ============================================================
 
@@ -38,6 +38,19 @@ alter table public.fam_opens     enable row level security;
 revoke all on public.fam_calendars, public.fam_gifts, public.fam_opens from anon, authenticated;
 
 -- ---------- Belső segédek ----------
+-- Saját "mai nap" (mindig Budapest), hogy a kétszemélyes naptár időzóna-beállítása ne hasson ide.
+create or replace function public._fam_today() returns date
+language sql stable as $$
+  select coalesce(
+    (select v::date from public.settings where k = 'fake_today'),
+    (now() at time zone 'Europe/Budapest')::date)
+$$;
+
+create or replace function public._fam_unlocked(p_day int) returns boolean
+language sql stable as $$
+  select public._fam_today() >= make_date(public._advent_year(), 12, p_day)
+$$;
+
 create or replace function public._fam_has_gift(p_cal text, p_day int) returns boolean
 language sql stable as $$
   select exists (select 1 from public.fam_gifts g where g.cal = p_cal and g.day = p_day
@@ -77,7 +90,7 @@ create or replace function public.fam_login(p_cal text, p_id int, p_pin text) re
 language plpgsql security definer set search_path = public, extensions as $$
 begin
   perform public._fam_auth(p_cal, p_id, p_pin);
-  return json_build_object('id', p_id, 'today', public._today(), 'year', public._advent_year());
+  return json_build_object('id', p_id, 'today', public._fam_today(), 'year', public._advent_year());
 end $$;
 
 -- A család naptára
@@ -86,13 +99,13 @@ language plpgsql security definer set search_path = public, extensions as $$
 begin
   if public._fam_auth(p_cal, p_id, p_pin) <> 2 then raise exception 'FORBIDDEN'; end if;
   return json_build_object(
-    'today', public._today(),
+    'today', public._fam_today(),
     'days', (
       select json_agg(json_build_object(
         'day', d,
-        'date_reached', public._unlocked(d),
+        'date_reached', public._fam_unlocked(d),
         'has_gift', public._fam_has_gift(p_cal, d),
-        'unlocked', public._unlocked(d) and (public._fam_has_gift(p_cal, d) or public._fam_opened(p_cal, d)),
+        'unlocked', public._fam_unlocked(d) and (public._fam_has_gift(p_cal, d) or public._fam_opened(p_cal, d)),
         'opened', public._fam_opened(p_cal, d)) order by d)
       from generate_series(1, 24) d));
 end $$;
@@ -103,7 +116,7 @@ declare g public.fam_gifts;
 begin
   if public._fam_auth(p_cal, p_id, p_pin) <> 2 then raise exception 'FORBIDDEN'; end if;
   if p_day not between 1 and 24 then raise exception 'BAD_DAY'; end if;
-  if not public._unlocked(p_day) then raise exception 'LOCKED'; end if;
+  if not public._fam_unlocked(p_day) then raise exception 'LOCKED'; end if;
   if not public._fam_opened(p_cal, p_day) and not public._fam_has_gift(p_cal, p_day) then
     raise exception 'EMPTY';
   end if;
@@ -161,6 +174,7 @@ end $$;
 
 -- ---------- Jogosultságok ----------
 revoke execute on function public._fam_auth(text, int, text), public._fam_has_gift(text, int),
+  public._fam_today(), public._fam_unlocked(int),
   public._fam_opened(text, int) from public, anon, authenticated;
 revoke execute on function
   public.fam_list_people(text), public.fam_login(text, int, text), public.fam_my_calendar(text, int, text),

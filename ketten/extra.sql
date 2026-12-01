@@ -27,6 +27,18 @@ alter table public.reactions enable row level security;
 alter table public.music     enable row level security;
 revoke all on public.reactions, public.music from anon, authenticated;
 
+-- "Mai nap": december 16-ig (amerikai, Denver-i dátum szerint) az amerikai idő számít,
+-- utána a budapesti. Így ott is helyi éjfélkor nyílik a következő ajtó. A váltáskor nem
+-- marad ki nap: Denverben dec. 16. éjfélkor Budapesten már dec. 17. reggel van.
+create or replace function public._today() returns date
+language sql stable as $$
+  select coalesce(
+    (select v::date from public.settings where k = 'fake_today'),
+    case when (now() at time zone 'America/Denver')::date <= make_date(public._advent_year(), 12, 16)
+         then (now() at time zone 'America/Denver')::date
+         else (now() at time zone 'Europe/Budapest')::date end)
+$$;
+
 -- Egy nap akkor sem üres, ha csak zene van benne
 create or replace function public._has_gift(p_recipient int, p_day int) returns boolean
 language sql stable as $$
