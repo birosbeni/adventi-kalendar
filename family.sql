@@ -1,6 +1,6 @@
 -- ============================================================
 --  Családi naptárak (apa/ és anya/ oldal) – egyirányú naptár:
---  Kata (1-es) tölti, a család (2-es, közös PIN-nel) nyitja.
+--  Kata (1-es) tölti, a család (2-es) nyitja – mindketten a saját titkos linkjükkel lépnek be.
 --  Abban a Supabase projektben futtasd, ahol a supabase.sql már lefutott
 --  (a _today / _unlocked / _advent_year segédfüggvényeit használja).
 --  Többször is lefuttatható, nem töröl adatot. A többi naptárt nem érinti.
@@ -71,23 +71,12 @@ language sql stable security definer set search_path = public as $$
   where c.cal = p_cal order by x.id
 $$;
 
--- Belépés; ha még nincs PIN, ezzel állítja be.
+-- Belépés a személyes link titkos kulcsával. A kulcsokat csak SQL-ből lehet beállítani
+-- (lásd README), az oldalról nem – így senki nem tud "lefoglalni" egy naptárt.
 create or replace function public.fam_login(p_cal text, p_id int, p_pin text) returns json
 language plpgsql security definer set search_path = public, extensions as $$
-declare c public.fam_calendars;
 begin
-  select * into c from public.fam_calendars where cal = p_cal for update;
-  if not found or p_id not in (1, 2) then raise exception 'NO_PERSON'; end if;
-  if (case p_id when 1 then c.editor_pin_hash else c.viewer_pin_hash end) is null then
-    if p_pin !~ '^[0-9]{4,8}$' then raise exception 'PIN_FORMAT'; end if;
-    if p_id = 1 then
-      update public.fam_calendars set editor_pin_hash = crypt(p_pin, gen_salt('bf')) where cal = p_cal;
-    else
-      update public.fam_calendars set viewer_pin_hash = crypt(p_pin, gen_salt('bf')) where cal = p_cal;
-    end if;
-  else
-    perform public._fam_auth(p_cal, p_id, p_pin);
-  end if;
+  perform public._fam_auth(p_cal, p_id, p_pin);
   return json_build_object('id', p_id, 'today', public._today(), 'year', public._advent_year());
 end $$;
 

@@ -41,17 +41,25 @@ Extrák (csak itt, `EXTRAS: true`): válasz/reakció a kinyitott napra, zene (Sp
 
 ## Családi naptárak (apa/ és anya/)
 
-Egyirányú naptárak: **Kata tölti**, a család (apa + tesó, ill. anya + tesó) **közös PIN-nel együtt nézi**.
+Egyirányú naptárak: **Kata tölti**, a család (apa + tesó, ill. anya + tesó) együtt nézi.
+Nincs PIN: mindenki a **saját személyes linkjével** lép be (`/apa/#1.kulcs` = Kata, `/apa/#2.kulcs` = család).
+A kulcs a link `#` utáni részében van, ezt a böngésző nem küldi el a szervernek; az adatbázisban csak hash-elve tárolódik.
 Mindkettő a kétszemélyes Supabase projektet használja, saját táblákkal (`fam_*`), így a többi naptárt nem érinti.
 
 1. A kétszemélyes projekt SQL Editorában futtasd le a `family.sql`-t (a `supabase.sql` után).
-2. Oldalak: `/apa/` és `/anya/`. Belépéskor két név van: **Kata** (tölti) és a család (nézi) – mindkettő az első belépéskor állít PIN-t.
+2. Utána futtasd le a kulcsokat beállító SQL-t (a helyi, GitHubra fel nem töltött `linkek-PRIVAT.md`-ben van, a linkekkel együtt).
 3. A háttérben animált figurák kinézete (haj, kabát, sapka, szakáll, szemüveg) az `apa/config.js` és `anya/config.js` `figures` listájában állítható.
 
-Reset (csak az egyik családi naptár, pl. `apa`):
+Új link (ha egy kiszivárogna) – a régi azonnal érvényét veszti:
+
+```sql
+update public.fam_calendars set viewer_pin_hash = extensions.crypt('ÚJ-HOSSZÚ-VÉLETLEN-KULCS', extensions.gen_salt('bf')) where cal = 'apa';
+-- link: https://birosbeni.github.io/adventi-kalendar/apa/#2.ÚJ-HOSSZÚ-VÉLETLEN-KULCS   (Katáé: editor_pin_hash és #1.)
+```
+
+Reset (csak az egyik családi naptár tartalma, pl. `apa`; a linkek maradnak):
 
 ```sql
 delete from public.fam_gifts where cal = 'apa';
 delete from public.fam_opens where cal = 'apa';
-update public.fam_calendars set editor_pin_hash = null, viewer_pin_hash = null where cal = 'apa';
 ```

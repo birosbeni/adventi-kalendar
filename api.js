@@ -207,8 +207,8 @@
       const db = load();
       db.pins = db.pins || {};
       if (![1, 2].includes(p_id)) throw new Error("NO_PERSON");
+      // demóban az első link "beállítja" a kulcsot (élesben ezt az SQL teszi)
       if (db.pins[p_id] == null) {
-        if (!/^[0-9]{4,8}$/.test(p_pin)) throw new Error("PIN_FORMAT");
         db.pins[p_id] = p_pin;
         store(db);
       } else if (db.pins[p_id] !== p_pin) throw new Error("BAD_PIN");

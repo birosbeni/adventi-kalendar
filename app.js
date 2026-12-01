@@ -101,7 +101,42 @@
   }
 
   // ---------- Képernyők ----------
+  // Családi naptár: nincs PIN, a személyes link (#1.kulcs vagy #2.kulcs) a belépő.
+  async function startFamily() {
+    loading();
+    const m = location.hash.match(/^#([12])\.([A-Za-z0-9_-]{16,128})$/);
+    const s = m ? { id: +m[1], pin: m[2] } : getSession();
+    if (!s) return renderNoLink();
+    try {
+      session = s;
+      me = await call("login", auth());
+      session.name = me.name;
+      setSession(session);
+      setUserbar();
+      renderMain();
+    } catch (e) {
+      session = null;
+      if (/BAD_PIN|NO_PIN|NO_PERSON/.test(e.message)) {
+        setSession(null);
+        return renderNoLink(m ? "Ez a link nem érvényes – kérd el újra Katától. 🙈" : null);
+      }
+      mount(h("div", { class: "card" }, h("h2", {}, "Hoppá"), h("p", {}, errText(e)),
+        h("button", { class: "btn", onclick: startFamily }, "Újra")));
+    }
+  }
+
+  if (FAM) addEventListener("hashchange", () => location.reload());
+
+  function renderNoLink(msg) {
+    me = null;
+    setUserbar();
+    mount(h("div", { class: "card" },
+      h("h2", {}, "🔗 Személyes link kell"),
+      h("p", {}, msg || "Ezt a naptárat a saját linkeddel tudod megnyitni – azzal, amit Katától kaptál. 🎄")));
+  }
+
   async function start() {
+    if (FAM) return startFamily();
     loading();
     const s = getSession();
     if (s) {
@@ -124,6 +159,7 @@
   }
 
   async function renderLogin() {
+    if (FAM) return renderNoLink();
     me = null;
     setUserbar();
     loading();
