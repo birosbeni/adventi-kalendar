@@ -3,11 +3,11 @@ window.KALENDAR_CONFIG = {
   SUPABASE_URL: "https://jkqpftbfdghnjadfsiez.supabase.co",
   SUPABASE_KEY: "sb_publishable_O2SMGud76RptmAIBSc6VGw_rAc3G48r",
   STORAGE_PREFIX: "kalendar-anya",
-  SUBTITLE: "24 kis meglepetés Anyának és Tesónak – szeretettel, Kata 🎄",
+  SUBTITLE: "24 kis meglepetés Anyának és Júliának – szeretettel, Kata 🎄",
   FAMILY: {
     cal: "anya",
     editor: "Kata",
-    viewer: "Anya & Tesó",
+    viewer: "Anya & Júlia",
     avatars: ["👧", "👩‍👧"],
     // A háttérben animált figurák, balról jobbra. kind: dad | mom | girl
     figures: [

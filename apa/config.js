@@ -3,11 +3,11 @@ window.KALENDAR_CONFIG = {
   SUPABASE_URL: "https://jkqpftbfdghnjadfsiez.supabase.co",
   SUPABASE_KEY: "sb_publishable_O2SMGud76RptmAIBSc6VGw_rAc3G48r",
   STORAGE_PREFIX: "kalendar-apa",
-  SUBTITLE: "24 kis meglepetés Apának és Tesónak – szeretettel, Kata 🎄",
+  SUBTITLE: "24 kis meglepetés Apának és Júliának – szeretettel, Kata 🎄",
   FAMILY: {
     cal: "apa",
     editor: "Kata",
-    viewer: "Apa & Tesó",
+    viewer: "Apa & Júlia",
     avatars: ["👧", "👨‍👧"],
     // A háttérben animált figurák, balról jobbra. kind: dad | mom | girl
     figures: [
